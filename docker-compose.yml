@@ -1,0 +1,241 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: eduassess-postgres
+    environment:
+      POSTGRES_USER: ${SQL_USER:?Set SQL_USER in .env}
+      POSTGRES_PASSWORD: ${SQL_PASSWORD:?Set SQL_PASSWORD in .env}
+      POSTGRES_DB: ${SQL_DB_NAME:-eduassess}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - eduassess-net
+
+  eureka-server:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_ENTRY: services/eureka-server/index.ts
+    container_name: eduassess-eureka
+    environment:
+      EUREKA_PORT: "8761"
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8761/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - eduassess-net
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_ENTRY: services/auth-service/index.ts
+    container_name: eduassess-auth
+    environment:
+      AUTH_SERVICE_PORT: "8081"
+      SERVICE_HOST: "auth-service"
+      SERVICE_INSTANCE_ID: "auth-service-1"
+      EUREKA_URL: "http://eureka-server:8761"
+      SQL_HOST: "postgres"
+      SQL_PORT: "5432"
+      SQL_USER: ${SQL_USER}
+      SQL_PASSWORD: ${SQL_PASSWORD}
+      SQL_DB_NAME: ${SQL_DB_NAME:-eduassess}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:?Set INTERNAL_SERVICE_SECRET in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - eduassess-net
+
+  exam-service-1:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_ENTRY: services/exam-service/index.ts
+    container_name: eduassess-exam-1
+    environment:
+      EXAM_SERVICE_PORT: "8082"
+      SERVICE_HOST: "exam-service-1"
+      SERVICE_INSTANCE_ID: "exam-service-1"
+      EUREKA_URL: "http://eureka-server:8761"
+      SQL_HOST: "postgres"
+      SQL_PORT: "5432"
+      SQL_USER: ${SQL_USER}
+      SQL_PASSWORD: ${SQL_PASSWORD}
+      SQL_DB_NAME: ${SQL_DB_NAME:-eduassess}
+      JWT_SECRET: ${JWT_SECRET}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - eduassess-net
+
+  exam-service-2:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_ENTRY: services/exam-service/index.ts
+    container_name: eduassess-exam-2
+    environment:
+      EXAM_SERVICE_PORT: "8092"
+      SERVICE_HOST: "exam-service-2"
+      SERVICE_INSTANCE_ID: "exam-service-2"
+      EUREKA_URL: "http://eureka-server:8761"
+      SQL_HOST: "postgres"
+      SQL_PORT: "5432"
+      SQL_USER: ${SQL_USER}
+      SQL_PASSWORD: ${SQL_PASSWORD}
+      SQL_DB_NAME: ${SQL_DB_NAME:-eduassess}
+      JWT_SECRET: ${JWT_SECRET}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - eduassess-net
+
+  submission-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_ENTRY: services/submission-service/index.ts
+    container_name: eduassess-submission
+    environment:
+      SUBMISSION_SERVICE_PORT: "8083"
+      SERVICE_HOST: "submission-service"
+      SERVICE_INSTANCE_ID: "submission-service-1"
+      EUREKA_URL: "http://eureka-server:8761"
+      SQL_HOST: "postgres"
+      SQL_PORT: "5432"
+      SQL_USER: ${SQL_USER}
+      SQL_PASSWORD: ${SQL_PASSWORD}
+      SQL_DB_NAME: ${SQL_DB_NAME:-eduassess}
+      JWT_SECRET: ${JWT_SECRET}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - eduassess-net
+
+  evaluation-service-1:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_ENTRY: services/evaluation-service/index.ts
+    container_name: eduassess-evaluation-1
+    environment:
+      EVALUATION_SERVICE_PORT: "8084"
+      SERVICE_HOST: "evaluation-service-1"
+      SERVICE_INSTANCE_ID: "evaluation-service-1"
+      EUREKA_URL: "http://eureka-server:8761"
+      SQL_HOST: "postgres"
+      SQL_PORT: "5432"
+      SQL_USER: ${SQL_USER}
+      SQL_PASSWORD: ${SQL_PASSWORD}
+      SQL_DB_NAME: ${SQL_DB_NAME:-eduassess}
+      JWT_SECRET: ${JWT_SECRET}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - eduassess-net
+
+  evaluation-service-2:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_ENTRY: services/evaluation-service/index.ts
+    container_name: eduassess-evaluation-2
+    environment:
+      EVALUATION_SERVICE_PORT: "8094"
+      SERVICE_HOST: "evaluation-service-2"
+      SERVICE_INSTANCE_ID: "evaluation-service-2"
+      EUREKA_URL: "http://eureka-server:8761"
+      SQL_HOST: "postgres"
+      SQL_PORT: "5432"
+      SQL_USER: ${SQL_USER}
+      SQL_PASSWORD: ${SQL_PASSWORD}
+      SQL_DB_NAME: ${SQL_DB_NAME:-eduassess}
+      JWT_SECRET: ${JWT_SECRET}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - eduassess-net
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_ENTRY: services/api-gateway/standalone.ts
+    container_name: eduassess-gateway
+    environment:
+      GATEWAY_PORT: "8080"
+      EUREKA_URL: "http://eureka-server:8761"
+      JWT_SECRET: ${JWT_SECRET}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+    ports:
+      - "8080:8080"
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - eduassess-net
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+    container_name: eduassess-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - api-gateway
+    networks:
+      - eduassess-net
+
+volumes:
+  postgres_data:
+
+networks:
+  eduassess-net:
+    driver: bridge

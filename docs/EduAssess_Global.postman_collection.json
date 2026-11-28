@@ -1,0 +1,246 @@
+{
+  "info": {
+    "name": "EduAssess Global — PS012 SOA Microservices API",
+    "description": "Complete Postman collection for Auth, Exam, Submission, Evaluation, and API Gateway/Eureka endpoints with automatic JWT environment capture.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api" },
+    { "key": "jwtToken", "value": "" },
+    { "key": "examId", "value": "1" },
+    { "key": "attemptId", "value": "1" },
+    { "key": "resultId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "1. Auth Service",
+      "item": [
+        {
+          "name": "Check Bootstrap Status",
+          "request": { "method": "GET", "url": "{{baseUrl}}/auth/bootstrap-status" }
+        },
+        {
+          "name": "Bootstrap First Super Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.accessToken) pm.collectionVariables.set('jwtToken', json.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Platform Super Admin\",\n  \"email\": \"admin@eduassess.org\",\n  \"password\": \"AdminPass#2026\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/bootstrap-admin"
+          }
+        },
+        {
+          "name": "Login (Captures JWT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.accessToken) pm.collectionVariables.set('jwtToken', json.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@eduassess.org\",\n  \"password\": \"AdminPass#2026\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Register Student",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Aarav Sharma\",\n  \"email\": \"aarav@eduassess.org\",\n  \"password\": \"StudentPass#2026\",\n  \"department\": \"Computer Science\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "[SUPER_ADMIN] Create Examiner",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwtToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Dr. Meera Nair\",\n  \"email\": \"meera@eduassess.org\",\n  \"password\": \"ExaminerPass#2026\",\n  \"department\": \"Distributed Systems\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/examiners"
+          }
+        },
+        {
+          "name": "[SUPER_ADMIN] List Users",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }],
+            "url": "{{baseUrl}}/auth/users"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Exam Service (Load Balanced)",
+      "item": [
+        {
+          "name": "List Exams",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }],
+            "url": "{{baseUrl}}/exams"
+          }
+        },
+        {
+          "name": "[EXAMINER] Create Exam",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwtToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"SOA & Microservices Certification\",\n  \"subject\": \"24SDCS03A\",\n  \"description\": \"Core evaluation of Eureka, Gateway, and JWT security\",\n  \"instructions\": \"Answer all questions before the timer expires.\",\n  \"durationMinutes\": 45,\n  \"passingMarks\": 10,\n  \"startTime\": \"2026-11-28T00:00:00.000Z\",\n  \"endTime\": \"2026-12-31T23:59:59.000Z\"\n}"
+            },
+            "url": "{{baseUrl}}/exams"
+          }
+        },
+        {
+          "name": "[EXAMINER] Add MCQ Question",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwtToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"examId\": {{examId}},\n  \"questionText\": \"Which component provides dynamic service registration?\",\n  \"questionType\": \"MCQ\",\n  \"options\": [\"Eureka Server\", \"SMTP Relay\", \"HTML Canvas\", \"DNS Cache\"],\n  \"correctAnswer\": \"Eureka Server\",\n  \"marks\": 10\n}"
+            },
+            "url": "{{baseUrl}}/exams/questions"
+          }
+        },
+        {
+          "name": "[EXAMINER] Publish Exam",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwtToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{ \"status\": \"PUBLISHED\" }" },
+            "url": "{{baseUrl}}/exams/{{examId}}/publish"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Submission Service",
+      "item": [
+        {
+          "name": "[STUDENT] Start Exam",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwtToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{ \"examId\": {{examId}} }" },
+            "url": "{{baseUrl}}/submissions/start"
+          }
+        },
+        {
+          "name": "[STUDENT] Save Answers",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwtToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"answers\": [{ \"questionId\": 1, \"selectedAnswer\": \"Eureka Server\" }]\n}"
+            },
+            "url": "{{baseUrl}}/submissions/{{attemptId}}/answers"
+          }
+        },
+        {
+          "name": "[STUDENT] Submit Exam (Triggers Evaluation)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwtToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{baseUrl}}/submissions/{{attemptId}}/submit"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Evaluation Service & Gateway Ops",
+      "item": [
+        {
+          "name": "[STUDENT] My Results",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }],
+            "url": "{{baseUrl}}/evaluations/my-results"
+          }
+        },
+        {
+          "name": "Get Detailed Scorecard by Submission ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }],
+            "url": "{{baseUrl}}/evaluations/submission/{{attemptId}}"
+          }
+        },
+        {
+          "name": "[SUPER_ADMIN/EXAMINER] Eureka Registry Snapshot",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }],
+            "url": "{{baseUrl}}/gateway/registry"
+          }
+        },
+        {
+          "name": "[SUPER_ADMIN/EXAMINER] Live Load Balancer Probe",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwtToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{ \"serviceName\": \"EXAM-SERVICE\", \"count\": 6 }" },
+            "url": "{{baseUrl}}/gateway/load-balance-probe"
+          }
+        }
+      ]
+    }
+  ]
+}

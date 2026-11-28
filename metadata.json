@@ -1,0 +1,6 @@
+{
+  "name": "EduAssess Global",
+  "description": "Distributed Online Examination & Automated Evaluation Engine with SOA Microservices, Eureka Service Discovery, Load-Balanced API Gateway, JWT RBAC Security, and PostgreSQL.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
