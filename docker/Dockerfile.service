@@ -1,8 +1,8 @@
 # Multi-stage Dockerfile for EduAssess Global Node.js/TypeScript Microservices
 FROM node:22-alpine AS deps
 WORKDIR /app
-COPY package.json package-lock.json* bun.lock* ./
-RUN npm install --omit=dev
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
 
 FROM node:22-alpine AS runner
 WORKDIR /app
@@ -16,4 +16,4 @@ COPY services ./services
 ARG SERVICE_ENTRY=services/eureka-server/index.ts
 ENV SERVICE_ENTRY=${SERVICE_ENTRY}
 
-CMD ["sh", "-c", "npx tsx ${SERVICE_ENTRY}"]
+CMD ["sh", "-c", "./node_modules/.bin/tsx ${SERVICE_ENTRY}"]
